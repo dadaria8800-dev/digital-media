@@ -621,3 +621,31 @@ a {
 .footer-link:hover {
     color: #A84C30;
 }
+/* ПУСТОЕ СОСТОЯНИЕ (НИЧЕГО НЕ НАЙДЕНО) */
+.empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    background-color: #F5DED0;
+    border: 1px dashed #F89A59;
+    border-radius: 8px;
+    max-width: 600px;
+    margin: 40px auto;
+    color: #3A4A42;
+}
+
+.empty-icon {
+    font-size: 50px;
+    margin: 0 0 15px 0;
+}
+
+.empty-state h3 {
+    margin: 0 0 10px 0;
+    font-size: 22px;
+    color: #E76F51;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+}

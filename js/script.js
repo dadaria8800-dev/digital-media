@@ -1,82 +1,71 @@
 // ===== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ =====
-let recipesData = [];                 // сюда попадёт массив из JSON
-let activeFilter = 'all';             // текущий активный фильтр
+let recipesData = [];                 
+let activeFilter = 'all';             
 
 // ===== ССЫЛКИ НА DOM =====
 const recipesContainer = document.getElementById('recipes-container');
 const filterTags = document.querySelectorAll('.tag');
+const emptyState = document.getElementById('empty-state');
 
-// Элементы модального окна
+// Элементы модального окна рецептов
 const modal = document.getElementById('recipe-modal');
-const closeBtn = document.getElementById('close-modal');
-const closeBtnBottom = document.getElementById('close-modal-btn');
 const modalImage = document.getElementById('modal-image');
 const modalTime = document.getElementById('modal-time');
 const modalTitle = document.getElementById('modal-title');
 const modalIngredients = document.getElementById('modal-ingredients');
 const modalSteps = document.getElementById('modal-steps');
 
+// Элементы поиска
+const searchForm = document.getElementById('search-form');
+const searchInput = document.getElementById('ingredient-search');
+
 
 // ===== 1. ЗАГРУЗКА ДАННЫХ ИЗ JSON =====
 async function loadRecipes() {
     try {
         const response = await fetch('data/data.json');
-
-        // Если сервер вернул ошибку (404 и т.п.) — выбрасываем исключение
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         recipesData = await response.json();
         console.log('Данные успешно загружены:', recipesData);
 
         renderRecipes(recipesData);
-        bindCardEvents();          // навешиваем обработчики на новые карточки
-
+        bindCardEvents(); 
     } catch (error) {
         console.error('Ошибка загрузки данных:', error);
-        showErrorMessage('Не удалось загрузить рецепты. Попробуйте обновить страницу позже.');
+        recipesContainer.innerHTML = `<p style="grid-column: 1/-1; text-align:center; padding:30px; color:#A84C30;">Не удалось загрузить рецепты. Обновите страницу.</p>`;
     }
 }
 
 
-// ===== 2. СОЗДАНИЕ И ВЫВОД КАРТОЧЕК =====
+// ===== 2. СОЗДАНИЕ КАРТОЧЕК =====
 function createRecipeCard(recipe) {
-    // Внешний <article> — как в исходном HTML
     const article = document.createElement('article');
     article.className = 'recipe-card';
     article.dataset.time = recipe.timeMinutes;
 
-    // Блок с картинкой и бейджем категории
     const imageBlock = document.createElement('div');
     imageBlock.className = 'recipe-image';
-
     const img = document.createElement('img');
     img.src = recipe.image;
     img.alt = recipe.title;
-
     const badge = document.createElement('span');
     badge.className = 'recipe-badge';
     badge.textContent = recipe.category;
-
     imageBlock.append(img, badge);
 
-    // Контент карточки
     const content = document.createElement('div');
     content.className = 'recipe-content';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'recipe-title-row';
-
     const h3 = document.createElement('h3');
     h3.textContent = recipe.title;
-
     const favBtn = document.createElement('button');
     favBtn.className = 'favorite-button';
     favBtn.type = 'button';
-    favBtn.setAttribute('aria-label', 'Добавить в избранное');
+    favBtn.setAttribute('aria-label', 'В избранное');
     favBtn.textContent = '☆';
-
     titleRow.append(h3, favBtn);
 
     const ingredientsTitle = document.createElement('p');
@@ -99,7 +88,6 @@ function createRecipeCard(recipe) {
     arrowBtn.textContent = '›';
 
     content.append(titleRow, ingredientsTitle, ingredientsList, arrowBtn);
-
     article.append(imageBlock, content);
     return article;
 }
@@ -107,39 +95,13 @@ function createRecipeCard(recipe) {
 function renderRecipes(recipes) {
     recipesContainer.innerHTML = '';
     const fragment = document.createDocumentFragment();
-
-    recipes.forEach(recipe => {
-        fragment.appendChild(createRecipeCard(recipe));
-    });
-
+    recipes.forEach(recipe => fragment.appendChild(createRecipeCard(recipe)));
     recipesContainer.appendChild(fragment);
 }
 
 
-// ===== 3. СООБЩЕНИЕ ОБ ОШИБКЕ =====
-function showErrorMessage(message) {
-    recipesContainer.innerHTML = '';
-
-    const errorBox = document.createElement('p');
-    errorBox.className = 'error-message';
-    errorBox.textContent = message;
-
-    // Простое оформление, чтобы сообщение не терялось
-    errorBox.style.cssText = `
-        grid-column: 1 / -1;
-        text-align: center;
-        padding: 30px;
-        color: #A84C30;
-        font-size: 16px;
-    `;
-
-    recipesContainer.appendChild(errorBox);
-}
-
-
-// ===== 4. НАВЕШИВАНИЕ СОБЫТИЙ НА КАРТОЧКИ =====
+// ===== 3. СОБЫТИЯ НА КАРТОЧКАХ =====
 function bindCardEvents() {
-    // Избранное
     document.querySelectorAll('.favorite-button').forEach(button => {
         button.addEventListener('click', () => {
             button.classList.toggle('selected');
@@ -147,14 +109,13 @@ function bindCardEvents() {
         });
     });
 
-    // Стрелка → открыть модалку
     document.querySelectorAll('.recipe-arrow').forEach(arrow => {
         arrow.addEventListener('click', () => openRecipeModal(arrow.dataset.recipe));
     });
 }
 
 
-// ===== 5. МОДАЛЬНОЕ ОКНО =====
+// ===== 4. МОДАЛКА РЕЦЕПТА =====
 function openRecipeModal(recipeId) {
     const recipe = recipesData.find(item => item.id === recipeId);
     if (!recipe) return;
@@ -179,90 +140,113 @@ function openRecipeModal(recipeId) {
         modalSteps.appendChild(li);
     });
 
-    modal.style.display = 'flex';
-    modal.setAttribute('aria-hidden', 'false');
-}
-
-function closeModal() {
-    if (document.activeElement) {
-        document.activeElement.blur();
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.setAttribute('aria-hidden', 'false');
     }
-    modal.style.display = 'none';
-    modal.setAttribute('aria-hidden', 'true');
 }
 
-closeBtn.addEventListener('click', closeModal);
-closeBtnBottom.addEventListener('click', closeModal);
-modal.addEventListener('click', (event) => {
-    if (event.target === modal) closeModal();
-});
+// Закрытие модалки рецепта (безопасно, без ошибок)
+if (modal) {
+    modal.addEventListener('click', (event) => {
+        // Закрываем при клике на серый фон или на крестик
+        if (event.target === modal || event.target.classList.contains('close-modal')) {
+            if (document.activeElement) document.activeElement.blur();
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+        }
+    });
+}
 
 
-// ===== 6. ФИЛЬТРАЦИЯ =====
-function applyFilter(filterValue) {
-    activeFilter = filterValue;
+// ===== 5. ПОИСК И ФИЛЬТРАЦИЯ =====
+function checkEmptyState() {
+    const visibleCards = Array.from(document.querySelectorAll('.recipe-card')).filter(
+        card => card.style.display !== 'none'
+    );
+    if (emptyState) {
+        emptyState.style.display = visibleCards.length === 0 ? 'block' : 'none';
+    }
+}
+
+function handleSearch() {
+    if (!searchInput) return;
+    const query = searchInput.value.toLowerCase().trim();
 
     document.querySelectorAll('.recipe-card').forEach(card => {
+        const arrow = card.querySelector('.recipe-arrow');
+        if (!arrow) return;
+        const recipe = recipesData.find(r => r.id === arrow.dataset.recipe);
+        if (!recipe) return;
+
+        const matchText = recipe.title.toLowerCase().includes(query) || 
+                          recipe.category.toLowerCase().includes(query) || 
+                          recipe.ingredients.some(ing => ing.toLowerCase().includes(query));
+        
+        const matchesText = query === '' || matchText;
         const cardTime = Number(card.dataset.time);
-        const matches = filterValue === 'all' || cardTime === Number(filterValue);
-        card.style.display = matches ? 'block' : 'none';
+        const matchesFilter = activeFilter === 'all' || cardTime === Number(activeFilter);
+
+        card.style.display = (matchesText && matchesFilter) ? 'block' : 'none';
     });
+    checkEmptyState();
+}
+
+if (searchForm) {
+    searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSearch();
+    });
+}
+if (searchInput) {
+    searchInput.addEventListener('input', handleSearch);
 }
 
 filterTags.forEach(tag => {
     tag.addEventListener('click', () => {
         filterTags.forEach(t => t.classList.remove('active'));
         tag.classList.add('active');
-        applyFilter(tag.dataset.filter);
+        activeFilter = tag.dataset.filter;
+        handleSearch();
+    });
+});
+
+
+// ===== 6. МОДАЛКИ "КОНТАКТЫ" И "О ПРОЕКТЕ" =====
+// Используем querySelectorAll, чтобы не зависеть от конкретных ID (которых может не быть)
+const infoModals = document.querySelectorAll('#contacts-modal, #about-modal');
+const openContactsBtn = document.getElementById('open-contacts');
+const openAboutBtn = document.getElementById('open-about');
+
+function closeInfoModal(mEl) {
+    if (document.activeElement) document.activeElement.blur();
+    mEl.style.display = 'none';
+    mEl.setAttribute('aria-hidden', 'true');
+}
+
+if (openContactsBtn) {
+    openContactsBtn.addEventListener('click', () => {
+        const cModal = document.getElementById('contacts-modal');
+        if(cModal) { cModal.style.display = 'flex'; cModal.setAttribute('aria-hidden', 'false'); }
+    });
+}
+
+if (openAboutBtn) {
+    openAboutBtn.addEventListener('click', () => {
+        const aModal = document.getElementById('about-modal');
+        if(aModal) { aModal.style.display = 'flex'; aModal.setAttribute('aria-hidden', 'false'); }
+    });
+}
+
+infoModals.forEach(mEl => {
+    mEl.addEventListener('click', (e) => {
+        // Закрытие по крестику или по клику на серый фон
+        if (e.target === mEl || e.target.classList.contains('close-modal')) {
+            closeInfoModal(mEl);
+        }
     });
 });
 
 
 // ===== 7. СТАРТ =====
 document.addEventListener('DOMContentLoaded', loadRecipes);
-// ===== 8. МОДАЛЬНЫЕ ОКНА "КОНТАКТЫ" И "О ПРОЕКТЕ" =====
-const contactsModal = document.getElementById('contacts-modal');
-const aboutModal = document.getElementById('about-modal');
-
-const openContactsBtn = document.getElementById('open-contacts');
-const openAboutBtn = document.getElementById('open-about');
-
-const closeContactsBtn = document.getElementById('close-contacts');
-const closeContactsBtnBottom = document.getElementById('close-contacts-btn');
-
-const closeAboutBtn = document.getElementById('close-about');
-const closeAboutBtnBottom = document.getElementById('close-about-btn');
-
-// Функция для открытия
-function openInfoModal(modalElement) {
-    modalElement.style.display = 'flex';
-    modalElement.setAttribute('aria-hidden', 'false');
-}
-
-// Функция для закрытия (с исправлением ошибки aria-hidden)
-function closeInfoModal(modalElement) {
-    if (document.activeElement) {
-        document.activeElement.blur(); // Убираем фокус
-    }
-    modalElement.style.display = 'none';
-    modalElement.setAttribute('aria-hidden', 'true');
-}
-
-// Слушатели для окна "Контакты"
-openContactsBtn.addEventListener('click', () => openInfoModal(contactsModal));
-closeContactsBtn.addEventListener('click', () => closeInfoModal(contactsModal));
-closeContactsBtnBottom.addEventListener('click', () => closeInfoModal(contactsModal));
-
-// Слушатели для окна "О проекте"
-openAboutBtn.addEventListener('click', () => openInfoModal(aboutModal));
-closeAboutBtn.addEventListener('click', () => closeInfoModal(aboutModal));
-closeAboutBtnBottom.addEventListener('click', () => closeInfoModal(aboutModal));
-
-// Закрытие по клику на серый фон для обоих окон
-[contactsModal, aboutModal].forEach(modalEl => {
-    modalEl.addEventListener('click', (event) => {
-        if (event.target === modalEl) {
-            closeInfoModal(modalEl);
-        }
-    });
-});
